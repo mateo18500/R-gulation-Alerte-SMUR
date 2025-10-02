@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Régulation – Alerte SMUR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="data:," />
+  <style>
+    :root{
+      --bg:#0b1220; --card:#0b1220cc; --stroke:#1e293b; --text:#e5e7eb; --muted:#94a3b8;
+      --grad1:#3b82f6; --grad2:#a855f7; --grad3:#22c55e;
+    }
+    html,body{height:100%}
+    body{background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(34,197,94,.10), transparent 50%),
+      radial-gradient(900px 600px at 110% -20%, rgba(59,130,246,.12), transparent 40%),
+      radial-gradient(700px 600px at -10% 120%, rgba(168,85,247,.10), transparent 45%),
+      linear-gradient(180deg, #0b1220 0%, #0b1220 60%, #0a0f1a 100%);
+      color:var(--text);
+    }
+    .hidden{display:none!important}
+    .hdr{background:linear-gradient(90deg, rgba(59,130,246,.18), rgba(168,85,247,.18) 50%, rgba(34,197,94,.18)); border-bottom:1px solid #1f2937;}
+    .logo{background:linear-gradient(135deg,var(--grad1),var(--grad2));}
+    .surface{background:var(--card); border:1px solid var(--stroke); border-radius:18px; box-shadow:0 8px 30px rgba(0,0,0,.35)}
+    .label{color:var(--muted)}
+    .input{width:100%; border:1px solid var(--stroke); background:#0b1220; color:var(--text); padding:.7rem .9rem; border-radius:14px}
+    .input::placeholder{color:#64748b}
+    .btn{display:inline-flex; align-items:center; gap:.6rem; padding:.75rem 1rem; border-radius:14px; font-weight:700; letter-spacing:.2px; transition:transform .06s ease, filter .2s ease;}
+    .btn:active{transform:translateY(1px) scale(.99)}
+    .btn-ghost{border:1px solid var(--stroke); background:#0b1220; color:#fff}
+    .btn-primary{background:linear-gradient(90deg,var(--grad1),var(--grad2)); color:white; box-shadow:0 6px 18px rgba(59,130,246,.25)}
+    .chips{display:flex; flex-wrap:wrap; gap:.5rem}
+    .chip{display:inline-flex; align-items:center; gap:.5rem; padding:.35rem .6rem; border-radius:999px; border:1px solid rgba(255,255,255,.14); font-weight:700; font-size:.8rem}
+    .chip input{accent-color:currentColor}
+    .chip.blue{background:#dbeafe; color:#1d4ed8}
+    .chip.green{background:#dcfce7; color:#15803d}
+    .chip.fuchsia{background:#fae8ff; color:#86198f}
+    .dot{display:inline-block; width:.58rem; height:.58rem; border-radius:999px; margin-right:.45rem}
+    .c-envoyee{background:#38bdf8} .c-departCH{background:#f59e0b} .c-arriveeLieu{background:#22c55e} .c-departLieu{background:#d946ef} .c-transport{background:#6366f1} .c-disponible{background:#94a3b8}
+    .board{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px}
+    @media (max-width: 960px){ .board{grid-template-columns:1fr 1fr} }
+    @media (max-width: 640px){ .board{grid-template-columns:1fr} }
+    .chatBox{border-top:1px dashed #1e293b; margin-top:.5rem; padding-top:.5rem}
+    .msg{font-size:.85rem; color:#cbd5e1}
+    .msg time{color:#64748b; font-size:.75rem; margin-left:.5rem}
+    .quick{display:flex; flex-wrap:wrap; gap:.4rem}
+    .quick button{background:#0f172a; border:1px solid #1e293b; color:#93c5fd; padding:.3rem .5rem; border-radius:10px; font-size:.75rem}
+  </style>
+</head>
+<body class="h-full">
+  <header class="hdr sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="logo w-10 h-10 grid place-items-center rounded-xl text-white shadow">🚑</div>
+        <div>
+          <h1 class="text-lg font-bold">Régulation – Alerte SMUR</h1>
+          <p class="text-xs text-slate-300">Envoi & suivi des équipes en temps réel</p>
+        </div>
+      </div>
+      <button id="darkToggle" class="btn btn-ghost" aria-label="Thème">🌓</button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Création alerte -->
+    <section class="surface p-6">
+      <h2 class="text-xl font-semibold mb-4">Nouvelle alerte</h2>
+      <form id="alertForm" class="grid grid-cols-1 lg:grid-cols-6 gap-5">
+        <div class="lg:col-span-6">
+          <div class="label mb-2">Équipes à déclencher</div>
+          <div id="teamCheckboxes" class="chips"></div>
+        </div>
+        <div class="lg:col-span-3">
+          <label class="label" for="adr">Adresse</label>
+          <input id="adr" class="input" placeholder="12 Rue de l'Hôtel-Dieu, 18000 Bourges" />
+        </div>
+        <div class="lg:col-span-3">
+          <label class="label" for="motif">Motif</label>
+          <input id="motif" class="input" placeholder="Sélectionnez ou tapez…" list="motifList" />
+          <datalist id="motifList">
+            <option>Douleur thoracique</option>
+            <option>Suspicion AVC</option>
+            <option>Détresse respiratoire</option>
+            <option>Traumatisme</option>
+            <option>Malaise</option>
+            <option>Arrêt cardio-respiratoire</option>
+            <option>Coma</option>
+            <option>Convulsions</option>
+            <option>Hémorragie</option>
+            <option>Intoxication</option>
+            <option>Obstétrical</option>
+            <option>Brûlure</option>
+          </datalist>
+          <div class="quick mt-2" id="quickMotifs"></div>
+        </div>
+        <div class="lg:col-span-6">
+          <label class="label" for="details">Informations complémentaires</label>
+          <textarea id="details" rows="2" class="input" placeholder="Âge, conscience, accès, étage, GPS..."></textarea>
+        </div>
+        <div class="lg:col-span-6 flex items-center gap-3">
+          <button type="submit" class="btn btn-primary">🚨 Envoyer l'alerte</button>
+          <span id="sendStatus" class="text-sm text-slate-400"></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- Suivi temps réel + chat -->
+    <section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      <div class="xl:col-span-2 surface p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-semibold">Suivi des équipes</h2>
+          <div id="lastRefresh" class="text-sm text-slate-400"></div>
+        </div>
+        <div id="teamsBoard" class="board"></div>
+      </div>
+      <div class="surface p-6">
+        <h2 class="text-xl font-semibold mb-3">Historique</h2>
+        <div id="history" class="space-y-2 text-sm text-slate-400">Aucune activité pour l’instant.</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    // ===== Firebase config (TES DONNÉES) =====
+    const firebaseConfig = { apiKey: "AIzaSyBRTD4mS-lK-W8gBmavmFmZJP6-pSJmgVU", authDomain: "alerte-v1.firebaseapp.com", databaseURL: "https://alerte-v1-default-rtdb.europe-west1.firebasedatabase.app", projectId: "alerte-v1", storageBucket: "alerte-v1.firebasestorage.app", messagingSenderId: "237062485257", appId: "1:237062485257:web:d90031b1a6ef254fe68fd8", measurementId: "G-11ZJSJQZZC" };
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js';
+    import { getDatabase, ref, push, set, onValue, get, update, onChildAdded, off } from 'https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js';
+    const app = initializeApp(firebaseConfig); const db = getDatabase(app);
+
+    const TEAM_LIST = [ { id:'SMUR1', label:'SMUR 1' }, { id:'SMUR2', label:'SMUR 2' }, { id:'SMURS', label:'SMUR Secondaire' } ];
+    const STATUS_LABELS = { envoyee:'Alerte envoyée', departCH:'Départ du CH', arriveeLieu:'Arrivée sur les lieux', departLieu:'Départ des lieux', transport:'Transport', disponible:'Reprise disponible' };
+    const STATUS_CLASS = { envoyee:'c-envoyee', departCH:'c-departCH', arriveeLieu:'c-arriveeLieu', departLieu:'c-departLieu', transport:'c-transport', disponible:'c-disponible' };
+    const QUICK_MOTIFS = ['Douleur thoracique','Suspicion AVC','Détresse respiratoire','Traumatisme','Malaise','ACR','Coma','Convulsions'];
+
+    const $ = s=>document.querySelector(s); const fmt = ts=> ts? new Date(ts).toLocaleString('fr-FR'):'-';
+
+    // Chips équipes
+    const teamWrap = $('#teamCheckboxes');
+    const COLORS=['blue','green','fuchsia'];
+    TEAM_LIST.forEach((t,i)=>{ const id=`chk_${t.id}`; const lab=document.createElement('label'); lab.className=`chip ${COLORS[i%COLORS.length]}`; lab.innerHTML=`<input id="${id}" type="checkbox"> ${t.label}`; teamWrap.appendChild(lab); });
+
+    // Quick motifs
+    const quickWrap = document.getElementById('quickMotifs');
+    QUICK_MOTIFS.forEach(m=>{ const b=document.createElement('button'); b.type='button'; b.textContent=m; b.onclick=()=>{ const f=document.getElementById('motif'); f.value=m; }; quickWrap.appendChild(b); });
+
+    // Envoi alerte
+    const form=$('#alertForm'); const sendStatus=$('#sendStatus');
+    form.addEventListener('submit', async e=>{ e.preventDefault(); const address=$('#adr').value.trim(); const motif=$('#motif').value.trim(); const details=$('#details').value.trim(); const selected=TEAM_LIST.filter(t=> document.getElementById(`chk_${t.id}`).checked).map(t=>t.id); if(selected.length===0){ sendStatus.textContent='Choisir au moins une équipe.'; return;} if(!address||!motif){ sendStatus.textContent='Adresse et motif requis.'; return; } sendStatus.textContent='Envoi...'; const alertId=push(ref(db,'alerts')).key; const payload={ address, motif, details, createdAt:Date.now(), by:'Régulation' }; await set(ref(db,`alerts/${alertId}`), payload); for(const teamId of selected){ await set(ref(db,`teamAlerts/${teamId}/${alertId}`), { ...payload, status:'envoyee', lastUpdate:Date.now(), timestamps:{envoyee:Date.now()}, closed:false }); } sendStatus.textContent=`Alerte envoyée à ${selected.length} équipe(s).`; form.reset(); });
+
+    // Board + Chat
+    const board=$('#teamsBoard'); const history=$('#history'); const lastRefresh=$('#lastRefresh'); lastRefresh.textContent=`MAJ: ${fmt(Date.now())}`;
+    function addHistory(t){ if(history.textContent.includes('Aucune activité')) history.textContent=''; const div=document.createElement('div'); div.textContent=`${fmt(Date.now())} – ${t}`; history.prepend(div); while(history.children.length>60) history.removeChild(history.lastChild); }
+
+    // Registre des abonnements chat (un seul par équipe)
+    const CHAT_BINDS = new Map(); // teamId -> { ref, alertKey }
+
+    function renderTeamCard(team){
+      const card=document.createElement('div'); card.className='surface p-4 flex flex-col gap-3';
+      card.innerHTML=`
+        <div class="flex items-center justify-between">
+          <div class="font-semibold tracking-wide">${team.label}</div>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost text-xs" title="Clore" data-cmd="close">Clore</button>
+            <button class="btn btn-ghost text-xs" title="Rafraîchir" data-cmd="refresh">↻</button>
+          </div>
+        </div>
+        <div class="text-sm">
+          <div id="st_${team.id}">—</div>
+          <div id="ts_${team.id}" class="text-slate-400 mt-1"></div>
+          <div id="cm_${team.id}" class="mt-2 space-y-1"></div>
+        </div>
+        <div class="chatBox">
+          <div class="text-xs text-slate-400 mb-1">Chat</div>
+          <div id="chat_${team.id}" class="space-y-1 max-h-40 overflow-auto pr-1"></div>
+          <div class="mt-2 flex gap-2">
+            <input id="chatInput_${team.id}" class="input" placeholder="Message à l’équipe…" />
+            <button class="btn btn-ghost" data-sendchat="${team.id}">Envoyer</button>
+          </div>
+        </div>`;
+      board.appendChild(card);
+
+      // Boutons carte
+      card.querySelector('[data-cmd="close"]').onclick=()=>{ get(ref(db,`teamAlerts/${team.id}`)).then(s=>{ let key=null; s.forEach(ch=>{const v=ch.val(); if(v && !v.closed){ key=ch.key; } }); if(key) update(ref(db,`teamAlerts/${team.id}/${key}`), { closed:true, lastUpdate:Date.now(), 'timestamps/closed':Date.now() }); }); };
+      card.querySelector('[data-cmd="refresh"]').onclick=()=> lastRefresh.textContent=`MAJ: ${fmt(Date.now())}`;
+
+      // Chat elements
+      const chatList = document.getElementById(`chat_${team.id}`);
+      const chatInput = document.getElementById(`chatInput_${team.id}`);
+      const sendBtn   = card.querySelector(`[data-sendchat="${team.id}"]`);
+
+      function bindChat(teamId, alertKey){
+        if (!alertKey){
+          const prev = CHAT_BINDS.get(teamId);
+          if (prev){ off(prev.ref); CHAT_BINDS.delete(teamId); }
+          chatList.innerHTML='';
+          sendBtn.onclick = null;
+          return;
+        }
+        const prev = CHAT_BINDS.get(teamId);
+        if (prev && prev.alertKey === alertKey){ return; }
+        if (prev){ off(prev.ref); CHAT_BINDS.delete(teamId); }
+        chatList.innerHTML='';
+        const chatRef = ref(db, `chat/${teamId}/${alertKey}`);
+        onChildAdded(chatRef, s=>{
+          const m=s.val(); const row=document.createElement('div');
+          row.className='msg'; row.textContent=`${m.from||'Régulation'}: ${m.text}`;
+          const t=document.createElement('time'); t.textContent=` ${fmt(m.at)}`;
+          row.appendChild(t); chatList.appendChild(row); chatList.scrollTop = chatList.scrollHeight;
+        });
+        CHAT_BINDS.set(teamId, { ref: chatRef, alertKey });
+        sendBtn.onclick = ()=>{
+          const txt=(chatInput.value||'').trim(); if(!txt) return; const id=push(chatRef).key;
+          set(ref(db, `chat/${teamId}/${alertKey}/${id}`), { text: txt, from: 'Régulation', at: Date.now() });
+          chatInput.value='';
+        };
+      }
+
+      // Live status + chat binding
+      onValue(ref(db,`teamAlerts/${team.id}`), snap=>{
+        let active=null, key=null; snap.forEach(ch=>{const v=ch.val(); if(v && !v.closed){ active=v; key=ch.key; }});
+        const stEl=document.getElementById(`st_${team.id}`); const tsEl=document.getElementById(`ts_${team.id}`); const cmEl=document.getElementById(`cm_${team.id}`);
+        if(!active){ stEl.textContent='—'; tsEl.textContent=''; cmEl.innerHTML=''; bindChat(team.id, null); return; }
+        const st=active.status||'envoyee'; const label=STATUS_LABELS[st]||st; const cls=STATUS_CLASS[st]||'c-envoyee';
+        stEl.innerHTML=`<span class="dot ${cls}"></span><span>${label} – ${active.motif??''}</span>`;
+        tsEl.textContent=`Dernière MAJ: ${fmt(active.lastUpdate)}`;
+        cmEl.innerHTML=''; if(active.comments){ Object.values(active.comments).sort((a,b)=> (a.at||0)-(b.at||0)).forEach(c=>{ const p=document.createElement('div'); p.className='msg'; p.textContent=`${c.text}`; const t=document.createElement('time'); t.textContent=` ${fmt(c.at)}`; p.appendChild(t); cmEl.appendChild(p); }); }
+        addHistory(`${team.label} · ${label}${key?` (${key.slice(-5)})`:''}`);
+        bindChat(team.id, key);
+      });
+    }
+
+    TEAM_LIST.forEach(renderTeamCard);
+  </script>
+</body>
+</html>
